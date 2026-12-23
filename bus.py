@@ -1,13 +1,17 @@
+import threading
+
+
 class BUS:
 
     def __init__(self, initMem):
         self.mem = initMem
         self.cachesController = set()
+        # Serializa las transacciones: una sola operación de caché/bus a la vez
+        self.lock = threading.RLock()
 
     def invalidateAlert(self, ledir):
         for cacheController in self.cachesController:
             cacheController.invalidate(ledir)
-
 
     def addController(self, newCacheController):
         self.cachesController.add(newCacheController)
@@ -19,26 +23,33 @@ class BUS:
         self.mem.writeData(ledir, data)
 
     def readMiss_Alert(self, ledir):
-        getted_Data = {'M': [], 'O': [], 'E': [], 'S': [], 'I': []}
+        # Cada estado guarda una lista: (dato, controlador) de todos los que la tienen.
+        # No hay clave 'I': una línea I no tiene copia válida que responder, y
+        # CONTROLLER.controllerGet devuelve [] para ella, así que nunca llega aquí.
+        # Se omite para que el diccionario refleje solo los estados que pueden
+        # responder al snoop (M, O, E, S).
+        respuestas = {'M': [], 'O': [], 'E': [], 'S': []}
         for cacheController in self.cachesController:
-            controller_resp = cacheController.controllerGet(ledir)
-            if (controller_resp != []):
-                getted_Data[controller_resp[0]] = controller_resp[1:]
+            resp = cacheController.controllerGet(ledir)  # [estado, dato, controlador]
+            if resp:
+                respuestas[resp[0]].append((resp[1], resp[2]))
 
-        if (getted_Data['E'] != []):
-            getted_Data['E'][1].update_EC(ledir, 'S')
-            return [getted_Data['E'][0], 'S']
+        if respuestas['E']:
+            for _, ctrl in respuestas['E']:
+                ctrl.update_EC(ledir, 'S')
+            return [respuestas['E'][0][0], 'S']
 
-        elif (getted_Data['O'] != []):
-            self.WB(ledir, getted_Data['O'][0])
-            return [getted_Data['O'][0], 'S']
+        if respuestas['O']:
+            dato = respuestas['O'][0][0]
+            self.WB(ledir, dato)
+            return [dato, 'S']
 
-        elif (getted_Data['M'] != []):
-            getted_Data['M'][1].update_EC(ledir, 'O')
-            return [getted_Data['M'][0], 'S']
+        if respuestas['M']:
+            for _, ctrl in respuestas['M']:
+                ctrl.update_EC(ledir, 'O')
+            return [respuestas['M'][0][0], 'S']
 
-        else:
-            return [self.read(ledir), 'E']
+        return [self.read(ledir), 'E']
 
     def read(self, ledir):
         return self.mem.readData(ledir)

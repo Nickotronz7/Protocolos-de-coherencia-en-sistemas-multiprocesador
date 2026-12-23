@@ -1,7 +1,10 @@
 import tkinter as tk
 from tkinter import ttk
+import functools
+import queue
 import threading
 import time
+import traceback
 from cpu import CPU
 from cache import CACHE
 from controller import CONTROLLER
@@ -9,10 +12,23 @@ from bus import BUS
 from mem import MEMORY
 
 
+def ui_safe(metodo):
+    """Permite llamar al método de dibujo desde cualquier hilo.
+
+    Tkinter solo es seguro en el hilo principal: si se llama desde otro hilo,
+    el dibujo se encola y lo ejecuta el hilo principal (ver _process_ui_queue).
+    """
+    @functools.wraps(metodo)
+    def envoltorio(self, *args, **kwargs):
+        return self.run_on_ui(metodo, self, *args, **kwargs)
+    return envoltorio
+
+
 class Application(tk.Frame):
     def __init__(self, master=None):
         super().__init__(master)
         self.master = master
+        self._ui_queue = queue.Queue()
         self.appMode = tk.IntVar()
         self.appMode.set(0)
         self.checkBox_value = tk.BooleanVar(self)
@@ -21,6 +37,10 @@ class Application(tk.Frame):
         self.checkMain_value.set(False)
 
         self.runnig = False
+        self._mode = 0               # copia plana del modo (la lee el hilo de fondo)
+        self._ciclos_restantes = 0   # ciclos pendientes en modo 2
+        self._master_on = False      # copia plana de MasterCheck
+        self._worker = None          # hilo del bucle principal
 
         # Frames
         self.controlFrame = tk.Frame(self)
@@ -71,6 +91,7 @@ class Application(tk.Frame):
         self.pack()
         self.create_widgets()
         self.init_Compu()
+        self.after(30, self._process_ui_queue)
 
     def init_Compu(self):
         clock = 1
@@ -506,16 +527,47 @@ class Application(tk.Frame):
         self.checkMaster.grid(row=0, column=0)
 
     # Funciones
+    def _cpus(self):
+        return (self.p1, self.p2, self.p3, self.p4)
+
+    def _set_flags(self, valor):
+        for cpu in self._cpus():
+            cpu.set_continuos_Flag(valor)
+
+    def run_on_ui(self, fn, *args, **kwargs):
+        """Ejecuta fn en el hilo principal de Tk (directo si ya estamos en él)."""
+        if threading.current_thread() is threading.main_thread():
+            return fn(*args, **kwargs)
+        self._ui_queue.put((fn, args, kwargs))
+
+    def _process_ui_queue(self):
+        try:
+            while True:
+                fn, args, kwargs = self._ui_queue.get_nowait()
+                try:
+                    fn(*args, **kwargs)
+                except Exception:
+                    traceback.print_exc()
+        except queue.Empty:
+            pass
+        self.after(30, self._process_ui_queue)
+
+    def _ensure_worker(self):
+        if self._worker is None or not self._worker.is_alive():
+            self._worker = threading.Thread(
+                target=self.programMainLoop, daemon=True)
+            self._worker.start()
+
     def checkMaster_Clicked(self):
-        self.checkMain_value = not self.checkMain_value
-        if (self.checkMain_value):
+        if self.checkMain_value.get():
+            self._master_on = True
             self.masterButton.config(state=tk.NORMAL)
         else:
+            self._master_on = False
             self.masterButton.config(state=tk.DISABLED)
-            self.p1.set_continuos_Flag(False)
-            self.p2.set_continuos_Flag(False)
-            self.p3.set_continuos_Flag(False)
-            self.p4.set_continuos_Flag(False)
+            if self.runnig:
+                self.pauseButton_Clicked()
+            self._set_flags(False)
 
     def doitButton_Clicked(self):
         inst = self.instVar.get()
@@ -532,18 +584,14 @@ class Application(tk.Frame):
             dato = self.manualInstTextBoxData.get()
             manual_inst = proc+': '+inst+' '+memDir+' '+dato
 
-        if (proc_id == 1):
-            threading.Thread(target=self.p1.manualCompute(manual_inst)).start()
-        elif (proc_id == 2):
-            threading.Thread(target=self.p2.manualCompute(manual_inst)).start()
-        elif (proc_id == 3):
-            threading.Thread(target=self.p3.manualCompute(manual_inst)).start()
-        else:
-            threading.Thread(target=self.p4.manualCompute(manual_inst)).start()
+        cpu = self._cpus()[proc_id-1]
+        threading.Thread(target=cpu.manualCompute,
+                         args=(manual_inst,), daemon=True).start()
 
-    def masterButton_Clicked(self): 
+    def masterButton_Clicked(self):
         self.masterButton.config(state=tk.DISABLED)
-        threading.Thread(target=self.programMainLoop).start()
+        self._master_on = True
+        self._ensure_worker()
 
     def boxEnable(self, a, b, c):
         varVal = self.instVar.get()
@@ -558,8 +606,7 @@ class Application(tk.Frame):
             self.manualInstTextBoxData['state'] = tk.NORMAL
 
     def checkBox_clicked(self):
-        self.checkBox_value = not self.checkBox_value
-        if(self.checkBox_value):
+        if (self.checkBox_value.get()):
             self.dropdown.configure(state=tk.NORMAL)
             self.procDrop.config(state=tk.NORMAL)
             self.doitButton.config(state=tk.NORMAL)
@@ -581,50 +628,39 @@ class Application(tk.Frame):
             self.manualInstTextBoxData['state'] = tk.DISABLED
 
     def getSelected(self):
-        if (self.appMode.get() == 2):
+        self._mode = self.appMode.get()
+        if self.runnig:
+            self.pauseButton_Clicked()  # cambiar de modo detiene la ejecución
+        self._set_flags(self._mode == 0)
+        if self._mode == 2:
             self.ciclosSpin['state'] = 'readonly'
             self.nextButton.config(state=tk.DISABLED)
             self.continueButton.config(state=tk.NORMAL)
-            self.p1.set_continuos_Flag(False)
-            self.p2.set_continuos_Flag(False)
-            self.p3.set_continuos_Flag(False)
-            self.p4.set_continuos_Flag(False)
-        elif (self.appMode.get() == 1):
+        elif self._mode == 1:
             self.nextButton.config(state=tk.NORMAL)
             self.continueButton.config(state=tk.DISABLED)
-            self.p1.set_continuos_Flag(False)
-            self.p2.set_continuos_Flag(False)
-            self.p3.set_continuos_Flag(False)
-            self.p4.set_continuos_Flag(False)
         else:
-            self.p1.set_continuos_Flag(True)
-            self.p2.set_continuos_Flag(True)
-            self.p3.set_continuos_Flag(True)
-            self.p4.set_continuos_Flag(True)
             self.nextButton.config(state=tk.DISABLED)
             self.ciclosSpin['state'] = tk.DISABLED
             self.continueButton.config(state=tk.NORMAL)
 
     def initiButton_Clicked(self):
         self.runnig = True
-        self.p1.set_continuos_Flag(True)
-        self.p2.set_continuos_Flag(True)
-        self.p3.set_continuos_Flag(True)
-        self.p4.set_continuos_Flag(True)
+        self._mode = self.appMode.get()
+        if self._mode == 2:
+            self._ciclos_restantes = int(self.ciclosSpin.get())
+        self._set_flags(True)
+        self._ensure_worker()
         self.initButton.config(state=tk.DISABLED)
         self.resetButton.config(state=tk.DISABLED)
-        self.resetButton.config(state=tk.DISABLED)
         self.continueButton.config(state=tk.DISABLED)
-        self.pauseButton.config(state=tk.NORMAL)
         self.pauseButton.config(state=tk.NORMAL)
         self.stopButton.config(state=tk.NORMAL)
 
     def stopButton_Clicked(self):
         self.runnig = False
-        self.p1.set_continuos_Flag(False)
-        self.p2.set_continuos_Flag(False)
-        self.p3.set_continuos_Flag(False)
-        self.p4.set_continuos_Flag(False)
+        self._ciclos_restantes = 0
+        self._set_flags(False)
         self.initButton.config(state=tk.NORMAL)
         self.resetButton.config(state=tk.NORMAL)
         self.pauseButton.config(state=tk.DISABLED)
@@ -632,105 +668,70 @@ class Application(tk.Frame):
 
     def resetButton_Clicked(self):
         self.runnig = False
+        self._ciclos_restantes = 0
         self.initButton.config(state=tk.NORMAL)
         self.stopButton.config(state=tk.DISABLED)
-        print(self.runnig)
         self.init_Compu()
 
     def pauseButton_Clicked(self):
         self.runnig = False
-        self.p1.set_continuos_Flag(False)
-        self.p2.set_continuos_Flag(False)
-        self.p3.set_continuos_Flag(False)
-        self.p4.set_continuos_Flag(False)
+        self._set_flags(False)
         self.continueButton.config(state=tk.NORMAL)
         self.pauseButton.config(state=tk.DISABLED)
 
     def continueButton_Clicked(self):
         self.runnig = True
-        threading.Thread(target=self.programMainLoop).start()
+        self._mode = self.appMode.get()
+        if self._mode == 2 and self._ciclos_restantes <= 0:
+            self._ciclos_restantes = int(self.ciclosSpin.get())
+        self._set_flags(True)
+        self._ensure_worker()
         self.continueButton.config(state=tk.DISABLED)
         self.pauseButton.config(state=tk.NORMAL)
-        self.p1.set_continuos_Flag(True)
-        self.p2.set_continuos_Flag(True)
-        self.p3.set_continuos_Flag(True)
-        self.p4.set_continuos_Flag(True)
 
     def step(self):
-        proc1_tred = threading.Thread(
-            target=self.p1.compute())
-        proc2_tred = threading.Thread(
-            target=self.p2.compute())
-        proc3_tred = threading.Thread(
-            target=self.p3.compute())
-        proc4_tred = threading.Thread(
-            target=self.p4.compute())
-        proc1_tred.start()
-        proc2_tred.start()
-        proc3_tred.start()
-        proc4_tred.start()
-        proc1_tred.join()
-        proc2_tred.join()
-        proc3_tred.join()
-        proc4_tred.join()
-        self.nextButton.config(state=tk.NORMAL)
+        self._run_cycle(continuo=False)
+        self.run_on_ui(self.nextButton.config, state=tk.NORMAL)
 
     def nextButton_Clicked(self):
         self.nextButton.config(state=tk.DISABLED)
-        x = threading.Thread(target=self.step)
-        x.start()
+        threading.Thread(target=self.step, daemon=True).start()
+
+    def _run_cycle(self, continuo):
+        """Un ciclo: las 4 CPUs ejecutan una instrucción en paralelo y se espera a todas."""
+        hilos = []
+        for cpu in self._cpus():
+            accion = cpu.continuosCompute if continuo else cpu.compute
+            hilos.append(threading.Thread(target=accion, daemon=True))
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+
+    def _finish_run(self):
+        self.continueButton.config(state=tk.NORMAL)
+        self.pauseButton.config(state=tk.DISABLED)
 
     def programMainLoop(self):
-        while (self.checkMain_value):
-            if (self.runnig):
-                if (self.appMode.get() == 0):
-                    infiTreds = []
-                    n = 100
-                    while(n > 0):
-                        proc1_tred = threading.Thread(
-                            target=self.p1.continuosCompute())
-                        infiTreds.append(proc1_tred)
-                        proc1_tred.start()
-
-                        proc2_tred = threading.Thread(
-                            target=self.p2.continuosCompute())
-                        infiTreds.append(proc2_tred)
-                        proc2_tred.start()
-
-                        proc3_tred = threading.Thread(
-                            target=self.p3.continuosCompute())
-                        infiTreds.append(proc3_tred)
-                        proc3_tred.start()
-
-                        proc4_tred = threading.Thread(
-                            target=self.p4.continuosCompute())
-                        infiTreds.append(proc4_tred)
-                        proc4_tred.start()
-                    self.running = False
-                elif (self.appMode.get() == 2):
-                    n = int(self.ciclosSpin.get())
-                    treds = []
-                    while(n > 0):
-                        proc1_tred = threading.Thread(target=self.p1.compute())
-                        treds.append(proc1_tred)
-                        proc1_tred.start()
-
-                        proc2_tred = threading.Thread(target=self.p2.compute())
-                        treds.append(proc2_tred)
-                        proc2_tred.start()
-
-                        proc3_tred = threading.Thread(target=self.p3.compute())
-                        treds.append(proc3_tred)
-                        proc3_tred.start()
-
-                        proc4_tred = threading.Thread(target=self.p4.compute())
-                        treds.append(proc4_tred)
-                        proc4_tred.start()
-
-                        n -= 1
-
+        """Bucle de fondo: ejecuta ciclos mientras MasterCheck esté activo."""
+        while self._master_on:
+            if not self.runnig:
+                time.sleep(0.05)
+                continue
+            if self._mode == 0:
+                self._run_cycle(continuo=True)
+            elif self._mode == 2:
+                if self._ciclos_restantes > 0:
+                    self._run_cycle(continuo=False)
+                    self._ciclos_restantes -= 1
+                if self._ciclos_restantes <= 0:
                     self.runnig = False
+                    self._set_flags(False)
+                    self.run_on_ui(self._finish_run)
+            else:
+                time.sleep(0.05)
 
+    @ui_safe
     def drawMem(self):
         memData = self.mainMem.getData()
 
@@ -814,6 +815,7 @@ class Application(tk.Frame):
         self.memBlock1111.insert("1.0", memData[3][3])
         self.memBlock1111.config(state=tk.DISABLED)
 
+    @ui_safe
     def drawInst(self, proc, inst):
         if (proc == 1):
             self.instProc1.config(state=tk.NORMAL)
@@ -914,6 +916,7 @@ class Application(tk.Frame):
         self.p4bock4.insert(tk.END, cStri)
         self.p4bock4.config(state=tk.NORMAL)
 
+    @ui_safe
     def drawUpdateCacheAll(self):
         cSet = 0
         block = 0

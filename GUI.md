@@ -1,0 +1,17 @@
+# Interfaz (tkinterGUI.py)
+
+`Application` (tk.Frame) se divide en: panel de control (modo, botones, instrucción manual, check maestro), panel de instrucciones por CPU, memoria y 4 cachés.
+
+## Modos (`appMode`)
+
+| Valor | Modo |
+|---|---|
+| 0 | Continuo (Start/Pause/Continue/Stop/Reset) |
+| 1 | Paso a paso (*Next*: ejecuta una instrucción en las 4 CPUs) |
+| 2 | N ciclos (spinbox `ciclosSpin`) |
+
+Instrucción manual: elegir procesador, tipo (CALC/READ/WRITE), dirección y dato, botón *Do it*.
+
+`checkMaster` habilita el bucle principal `programMainLoop`, que corre en un hilo aparte.
+
+Dibujo: `drawMem`, `drawInst`, `drawInitCache`, `drawUpdateCacheAll`.

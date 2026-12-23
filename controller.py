@@ -6,37 +6,27 @@ class CONTROLLER:
         initBus.addController(self)
 
     def write(self, ledir, data):
-        result = self.cache.getData(ledir)
-        if (result[0] != 'ReadMiss'):  # HIT
+        resp = self.cache.getData(ledir)
+        if resp[0] not in ('ReadMiss', 'I'):  # HIT con línea válida
             self.cache.setData(ledir, data)
             self.bus.invalidateAlert(ledir)
             self.cache.set_EC(ledir, 'M')
             return data
 
-        else:  # MISS
-            newEC = self.cache.get_EC(ledir)
-            if (newEC == 'I' or newEC == 'S'):
-                self.cache.justSetData(ledir, data)
-                self.bus.invalidateAlert(ledir)
-                self.cache.set_EC(ledir, 'M')
-                return data
+        # MISS, o línea I con la misma etiqueta (se trata como fallo)
+        ec_previa = self.cache.get_EC(ledir)
+        if ec_previa in ('I', 'S'):
+            self.cache.justSetData(ledir, data)
+            self.bus.invalidateAlert(ledir)
+            self.cache.set_EC(ledir, 'M')
+            return data
 
-            else:  # verificar todo los estados
-                self.bus.WB(self.cache.get_ledir(ledir), self.cache.getDataWB(ledir))
-                self.cache.justSetData(ledir, data)
-                self.bus.invalidateAlert(ledir)
-                self.cache.set_EC(ledir, 'M')
-                return [data]
-
-    def wirte_EC(self, ledir, data, ec):
-        newEC = self.cache.get_EC(ledir)
-        if (newEC == 'I' or newEC == 'S'):
-            self.cache.setData(ledir, data)
-            self.cache.set_EC(ledir, ec)
-
-        else:  # verificar todo los estados
-            self.bus.WB(self.cache.get_ledir(ledir), self.cache.getDataWB(ledir))
-            self.cache.set_EC(ledir, ec)
+        # Línea previa en M/O/E: write-back de la línea desalojada
+        self.bus.WB(self.cache.get_ledir(ledir), self.cache.getDataWB(ledir))
+        self.cache.justSetData(ledir, data)
+        self.bus.invalidateAlert(ledir)
+        self.cache.set_EC(ledir, 'M')
+        return [data]
 
     def update_EC(self, ledir, ec):
         self.cache.set_EC(ledir, ec)
@@ -45,39 +35,31 @@ class CONTROLLER:
         self.bus.WB(self.cache.get_ledir(ledir), data)
 
     def invalidate(self, ledir):
-        self.cache.set_EC(ledir, 'I')
+        # Solo invalida si la línea contiene esta dirección; no descarta otra
+        if self.cache.get_ledir(ledir) == ledir:
+            self.cache.set_EC(ledir, 'I')
 
-    def read(self, ledir): # REPARAR ESTA WEA
-        cache_resp = self.cache.getData(ledir)
-        ec = cache_resp[0]
-        if (ec != 'ReadMiss'):  # HIT
-            if (ec == 'I'):
-                resp = self.bus.readMiss_Alert(ledir)  # [dato, ec]
-                self.cache.justSetData(ledir, resp[0])
-                self.wirte_EC(ledir, resp[0], resp[1])
-                return resp[0]
-            else:
-                return cache_resp[1]
-        else: # MISS
-            resp = self.bus.readMiss_Alert(ledir)  # [dato, ec]
-            actual_ec = self.cache.get_EC(ledir)
-            if (actual_ec == 'M' or actual_ec == 'O'):
-                self.bus.WB(self.cache.get_ledir(ledir), self.cache.getDataWB(ledir))
-                self.cache.justSetData(ledir, resp[0])
-                self.wirte_EC(ledir, resp[0], resp[1])
-                return [resp[0]]
-            else:
-                self.cache.justSetData(ledir, resp[0])
-                self.wirte_EC(ledir, resp[0], resp[1])
-                return resp[0]
+    def read(self, ledir):
+        resp = self.cache.getData(ledir)
+        if resp[0] not in ('ReadMiss', 'I'):  # HIT
+            return resp[1]
+
+        # MISS, o línea I con la misma etiqueta: pedir la línea al bus
+        ec_previa = self.cache.get_EC(ledir)
+        dir_previa = self.cache.get_ledir(ledir)
+        data_previa = self.cache.getDataWB(ledir)
+
+        dato, nuevo_ec = self.bus.readMiss_Alert(ledir)
+
+        hubo_wb = ec_previa in ('M', 'O')
+        if hubo_wb:
+            self.bus.WB(dir_previa, data_previa)
+        self.cache.justSetData(ledir, dato)
+        self.cache.set_EC(ledir, nuevo_ec)
+        return [dato] if hubo_wb else dato
 
     def controllerGet(self, ledir):
-        cahce_result = self.cache.getData(ledir)
-        ec = cahce_result[0]
-        if (ec != 'ReadMiss'):
-            if (ec != 'I'):
-                return cahce_result+[self]
-            else:
-                return []
-        else:
+        resp = self.cache.getData(ledir)
+        if resp[0] in ('ReadMiss', 'I'):
             return []
+        return resp + [self]

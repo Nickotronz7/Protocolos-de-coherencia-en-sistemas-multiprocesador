@@ -1,7 +1,6 @@
 import numpy as np
 import random
 import time
-import threading
 
 
 class CPU:
@@ -18,108 +17,54 @@ class CPU:
         self.continuos_Flag = newFlag
 
     def genMemDir(self):
-        memDir = np.random.poisson(lam=9)
-        if (memDir > 16):
-            memDir = 16
-        memDir = "{0:b}".format(memDir)
-        gap = 4 - len(memDir)
-        if (gap):
-            while (gap != 0):
-                memDir = '0'+memDir
-                gap -= 1
-            return memDir
-        else:
-            return memDir
+        # Poisson(9) acotado a 15: la memoria tiene direcciones 0000–1111 (0–15)
+        memDir = min(int(np.random.poisson(lam=9)), 15)
+        return "{0:04b}".format(memDir)
 
     def genDato(self):
-        dato = hex(random.randrange(0, 65536, 1))
-        dato = dato[2:].upper()
-        return dato
+        # 4 dígitos hexadecimales, igual que las celdas de memoria
+        return '{:04X}'.format(random.randrange(0, 65536))
 
     def genInst(self):
-        _type = np.random.normal(50.0, 10)/100
-        if (0.40 <= _type < 0.60):
-            # inst calc
+        # Normal(0.5, 0.1) recortada a [0, 1] para que todo valor caiga en un tipo
+        _type = float(np.clip(np.random.normal(50.0, 10) / 100, 0.0, 1.0))
+        if 0.40 <= _type < 0.60:
             inst = 'P'+str(self.id)+': CALC'
-            self.inst = inst
         else:
             memDir = self.genMemDir()
-            if (0 <= _type < 0.40):
-                # inst lectura
+            if _type < 0.40:
                 inst = 'P'+str(self.id)+': READ ' + memDir
             else:
-                # inst escritura
                 dato = self.genDato()
                 inst = 'P'+str(self.id)+': WRITE ' + memDir + ' ' + dato
         self.inst = inst
 
+    def _execute(self, inst):
+        self.inst = inst
+        self.gui.drawInst(self.id, inst)
+        tinst = inst[4:].split(' ')
+        op = tinst[0]
+        if op == 'CALC':
+            time.sleep(self.clock)
+            return
+        ledir = tinst[1]
+        # El bus serializa las transacciones: las CPUs no tocan cachés a la vez
+        with self.controller.bus.lock:
+            if op == 'WRITE':
+                r = self.controller.write(ledir, tinst[2])
+            else:
+                r = self.controller.read(ledir)
+        if isinstance(r, list):  # hubo write-back
+            self.gui.drawMem()
+        self.gui.drawUpdateCacheAll()
+
     def compute(self):
         self.genInst()
-        threading.Thread(target=self.gui.drawInst(self.id, self.inst)).start()
-        tinst = self.inst[4:].split(' ')
-        op = tinst[0]
-        if (op == 'CALC'):
-            time.sleep(self.clock)
-        else:
-            ledir = tinst[1]
-            if (op == 'WRITE'):
-                data = tinst[2]
-                r = self.controller.write(ledir, data)
-                if (type(r) == list):
-                    threading.Thread(target=self.gui.drawMem).start()
-                threading.Thread(
-                    target=self.gui.drawUpdateCacheAll).start()
-            else:
-                r = self.controller.read(ledir)
-                if (type(r) == list):
-                    threading.Thread(target=self.gui.drawMem).start()
-                threading.Thread(
-                    target=self.gui.drawUpdateCacheAll).start()
+        self._execute(self.inst)
 
     def continuosCompute(self):
-        if(self.continuos_Flag):
-            self.genInst()
-            threading.Thread(target=self.gui.drawInst(
-                self.id, self.inst)).start()
-            tinst = self.inst[4:].split(' ')
-            op = tinst[0]
-            if (op == 'CALC'):
-                time.sleep(self.clock)
-            else:
-                ledir = tinst[1]
-                if (op == 'WRITE'):
-                    data = tinst[2]
-                    r = self.controller.write(ledir, data)
-                    if (type(r) == list):
-                        threading.Thread(target=self.gui.drawMem).start()
-                    threading.Thread(
-                        target=self.gui.drawUpdateCacheAll).start()
-                else:
-                    r = self.controller.read(ledir)
-                    if (type(r) == list):
-                        threading.Thread(target=self.gui.drawMem).start()
-                    threading.Thread(
-                        target=self.gui.drawUpdateCacheAll).start()
+        if self.continuos_Flag:
+            self.compute()
 
     def manualCompute(self, manual_inst):
-        self.inst = manual_inst
-        threading.Thread(target=self.gui.drawInst(self.id, self.inst)).start()
-        tinst = self.inst[4:].split(' ')
-        op = tinst[0]
-        if (op == 'CALC'):
-            time.sleep(self.clock)
-        else:
-            ledir = tinst[1]
-            if (op == 'WRITE'):
-                data = tinst[2]
-                r = self.controller.write(ledir, data)
-                if (type(r) == list):
-                    threading.Thread(target=self.gui.drawMem).start()
-                threading.Thread(
-                    target=self.gui.drawUpdateCacheAll).start()
-            else:
-                r = self.controller.read(ledir)
-                if (type(r) == list):
-                    threading.Thread(target=self.gui.drawMem).start()
-                threading.Thread(
-                    target=self.gui.drawUpdateCacheAll).start()
+        self._execute(manual_inst)

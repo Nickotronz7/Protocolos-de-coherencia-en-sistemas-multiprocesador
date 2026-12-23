@@ -9,7 +9,7 @@ class CACHE:
         for i in range(0, 2):
             t_set = []
             for j in range(0, 2):
-                t_cacheBlock = CACHE_BLOCK(i+j)
+                t_cacheBlock = CACHE_BLOCK(i*2+j)
                 t_set += [t_cacheBlock]
             self.cdata += [t_set]
 
