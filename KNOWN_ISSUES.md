@@ -4,7 +4,6 @@ Detectados leyendo el código. Ordenados por impacto.
 
 ## Abiertos
 
-- **`__pycache__/*.pyc` sigue versionado en git** (aunque `.gitignore` ya lo excluye). Hay que dejar de rastrearlo con `git rm -r --cached __pycache__` y hacer commit.
 - **La GUI no está verificada automáticamente.** No hay tests de `tkinterGUI.py`; el entorno de desarrollo donde se revisó no pudo abrir Tk. Probar a mano: modo continuo, paso a paso, N ciclos e instrucción manual.
 - **Tests parciales.** `tests/test_moesi.py` cubre el protocolo (caché, bus, controlador, memoria), pero no cubre la generación aleatoria de instrucciones (`cpu.py`) ni la GUI.
 
@@ -27,7 +26,7 @@ Detectados leyendo el código. Ordenados por impacto.
 10. ~~`genInst` podía salir de [0,1]~~ → valor recortado a [0,1]; los negativos ya no caen en WRITE. Además, `genDato` genera siempre 4 dígitos hexadecimales (antes podía generar 1 o 2).
 
 ### Otros
-11. ~~Falta `.gitignore`~~ → existe. (El `__pycache__` versionado sigue pendiente; ver *Abiertos*.)
+11. ~~Falta `.gitignore` y `__pycache__/*.pyc` versionado~~ → `.gitignore` excluye `__pycache__/` y `*.pyc`, y los archivos ya no están rastreados por git.
 12. ~~`.vscode/settings.json` con ruta de Windows~~ → eliminada la ruta.
 13. ~~Lógica duplicada en `compute`/`continuosCompute`/`manualCompute`~~ → todas usan `CPU._execute`.
 14. ~~`CACHE_BLOCK(i+j)` con ids duplicados~~ → `CACHE_BLOCK(i*2+j)`, ids 0–3.
