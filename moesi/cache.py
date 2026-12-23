@@ -1,4 +1,4 @@
-from cacheCell import CACHE_BLOCK
+from .cacheCell import CACHE_BLOCK
 
 
 class CACHE:

@@ -1,4 +1,4 @@
-# Interfaz (tkinterGUI.py)
+# Interfaz (moesi/tkinterGUI.py)
 
 `Application` (tk.Frame) se divide en: panel de control (modo, botones, instrucción manual, check maestro), panel de instrucciones por CPU, memoria y 4 cachés.
 
@@ -11,6 +11,8 @@
 | 2 | N ciclos (spinbox `ciclosSpin`) |
 
 Instrucción manual: elegir procesador, tipo (CALC/READ/WRITE), dirección y dato, botón *Do it*.
+
+Reset reinicia el sistema y borra el historial de instrucciones de las cuatro CPUs.
 
 `checkMaster` habilita el bucle principal `programMainLoop`, que corre en un hilo aparte.
 

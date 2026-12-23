@@ -41,7 +41,7 @@ class CPU:
 
     def _execute(self, inst):
         self.inst = inst
-        self.gui.drawInst(self.id, inst)
+        self.gui.drawInst(self, inst)
         tinst = inst[4:].split(' ')
         op = tinst[0]
         if op == 'CALC':

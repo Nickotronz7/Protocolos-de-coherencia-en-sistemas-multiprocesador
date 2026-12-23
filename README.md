@@ -41,9 +41,23 @@ Para ejecutar los tests del protocolo (no necesitan Tkinter ni NumPy):
 python -m unittest discover -s tests -v
 ```
 
+Para probar Reset en la interfaz (requiere NumPy, Tkinter y una sesión gráfica):
+
+```bash
+python -m unittest discover -s gui_tests -v
+```
+
 Al terminar, puedes salir del entorno virtual con `deactivate`. La carpeta
 `.venv/` es local y está excluida de Git; vuelve a crearla siguiendo estos
 pasos en cada equipo.
+
+## Estructura
+
+- `main.py`: punto de entrada de la aplicación.
+- `moesi/`: componentes del simulador y su interfaz gráfica.
+- `tests/`: pruebas del protocolo.
+- `gui_tests/`: pruebas de la interfaz gráfica.
+- `docs/`: documentación técnica del proyecto.
 
 ## Qué hace
 
@@ -58,10 +72,10 @@ pasos en cada equipo.
 
 | Archivo | Contenido |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Módulos, clases y flujo de una instrucción |
-| [MOESI.md](MOESI.md) | Cómo se implementa el protocolo y tabla de transiciones |
-| [GUI.md](GUI.md) | Interfaz, modos y botones |
-| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Bugs y deuda técnica detectados |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Módulos, clases y flujo de una instrucción |
+| [MOESI.md](docs/MOESI.md) | Cómo se implementa el protocolo y tabla de transiciones |
+| [GUI.md](docs/GUI.md) | Interfaz, modos y botones |
+| [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Bugs y deuda técnica detectados |
 | [CLAUDE.md](CLAUDE.md) | Guía para trabajar en el repo con Claude Code |
 | [requirements.txt](requirements.txt) | Dependencias instalables con pip |
 

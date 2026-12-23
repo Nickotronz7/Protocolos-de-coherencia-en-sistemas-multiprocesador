@@ -1,4 +1,4 @@
-from tkinterGUI import Application
+from moesi.tkinterGUI import Application
 import tkinter as tk
 
 root = tk.Tk()

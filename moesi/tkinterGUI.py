@@ -5,11 +5,11 @@ import queue
 import threading
 import time
 import traceback
-from cpu import CPU
-from cache import CACHE
-from controller import CONTROLLER
-from bus import BUS
-from mem import MEMORY
+from .cpu import CPU
+from .cache import CACHE
+from .controller import CONTROLLER
+from .bus import BUS
+from .mem import MEMORY
 
 
 def ui_safe(metodo):
@@ -672,6 +672,10 @@ class Application(tk.Frame):
         self.initButton.config(state=tk.NORMAL)
         self.stopButton.config(state=tk.DISABLED)
         self.init_Compu()
+        for widget in (self.instProc1, self.instProc2, self.instProc3, self.instProc4):
+            widget.config(state=tk.NORMAL)
+            widget.delete("1.0", tk.END)
+            widget.config(state=tk.DISABLED)
 
     def pauseButton_Clicked(self):
         self.runnig = False
@@ -816,7 +820,10 @@ class Application(tk.Frame):
         self.memBlock1111.config(state=tk.DISABLED)
 
     @ui_safe
-    def drawInst(self, proc, inst):
+    def drawInst(self, cpu, inst):
+        if self._cpus()[cpu.id - 1] is not cpu:
+            return
+        proc = cpu.id
         if (proc == 1):
             self.instProc1.config(state=tk.NORMAL)
             self.instProc1.insert("1.0", inst+'\n')

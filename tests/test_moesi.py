@@ -11,10 +11,10 @@ import unittest
 # Permite importar los módulos del proyecto desde la carpeta tests/
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from bus import BUS          # noqa: E402
-from cache import CACHE      # noqa: E402
-from controller import CONTROLLER  # noqa: E402
-from mem import MEMORY       # noqa: E402
+from moesi.bus import BUS          # noqa: E402
+from moesi.cache import CACHE      # noqa: E402
+from moesi.controller import CONTROLLER  # noqa: E402
+from moesi.mem import MEMORY       # noqa: E402
 
 
 # Mock: MEMORY.wall() imprime en cada acceso; en los tests no lo queremos.
