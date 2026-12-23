@@ -14,6 +14,11 @@ Instrucción manual: elegir procesador, tipo (CALC/READ/WRITE), dirección y dat
 
 Reset reinicia el sistema y borra el historial de instrucciones de las cuatro CPUs.
 
+Cada instrucción `CALC` tarda 0,1 segundos. Una escritura en memoria principal
+(*write-back*) tarda 1 segundo; las escrituras que solo modifican la caché y las
+lecturas de memoria no tienen esa espera. La interfaz sigue respondiendo durante
+la pausa.
+
 `checkMaster` habilita el bucle principal `programMainLoop`, que corre en un hilo aparte.
 
 Dibujo: `drawMem`, `drawInst`, `drawInitCache`, `drawUpdateCacheAll`.

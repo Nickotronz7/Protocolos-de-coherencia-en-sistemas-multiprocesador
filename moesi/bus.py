@@ -37,19 +37,19 @@ class BUS:
         if respuestas['E']:
             for _, ctrl in respuestas['E']:
                 ctrl.update_EC(ledir, 'S')
-            return [respuestas['E'][0][0], 'S']
+            return [respuestas['E'][0][0], 'S', False]
 
         if respuestas['O']:
             dato = respuestas['O'][0][0]
             self.WB(ledir, dato)
-            return [dato, 'S']
+            return [dato, 'S', True]
 
         if respuestas['M']:
             for _, ctrl in respuestas['M']:
                 ctrl.update_EC(ledir, 'O')
-            return [respuestas['M'][0][0], 'S']
+            return [respuestas['M'][0][0], 'S', False]
 
-        return [self.read(ledir), 'E']
+        return [self.read(ledir), 'E', False]
 
     def read(self, ledir):
         return self.mem.readData(ledir)

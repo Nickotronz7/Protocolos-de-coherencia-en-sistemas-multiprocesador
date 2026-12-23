@@ -24,4 +24,5 @@ Estados: **M**odified, **O**wned, **E**xclusive, **S**hared, **I**nvalid.
 
 ## Retorno y GUI
 
-Cuando `read`/`write` devuelve una **lista**, significa que hubo write-back; `CPU` lo usa para redibujar la memoria.
+Cuando `read`/`write` devuelve una **lista**, significa que hubo write-back,
+incluso si ocurrió al leer una copia en O; `CPU` lo usa para redibujar la memoria.

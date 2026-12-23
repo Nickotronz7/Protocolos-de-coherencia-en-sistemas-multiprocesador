@@ -41,7 +41,7 @@ Para ejecutar los tests del protocolo (no necesitan Tkinter ni NumPy):
 python -m unittest discover -s tests -v
 ```
 
-Para probar Reset en la interfaz (requiere NumPy, Tkinter y una sesión gráfica):
+Para probar Reset y los write-backs en la interfaz (requiere NumPy, Tkinter y una sesión gráfica):
 
 ```bash
 python -m unittest discover -s gui_tests -v
@@ -67,6 +67,7 @@ pasos en cada equipo.
   - Dirección: Poisson(λ=9) en binario de 4 bits. Dato: hexadecimal de 16 bits.
 - La GUI muestra la instrucción actual de cada CPU, el estado/dirección/dato de cada línea de caché (M, O, E, S, I) y el contenido de la memoria.
 - Modos de ejecución: continuo, paso a paso (botón *Next*), N ciclos, e instrucciones manuales para un procesador concreto.
+- `CALC` tarda 0,1 segundos; cada escritura en memoria principal (*write-back*) tarda 1 segundo. Una escritura que solo actualiza la caché no espera a la memoria.
 
 ## Documentación
 

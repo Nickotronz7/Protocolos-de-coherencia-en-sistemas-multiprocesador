@@ -94,8 +94,9 @@ class Application(tk.Frame):
         self.after(30, self._process_ui_queue)
 
     def init_Compu(self):
-        clock = 1
-        self.mainMem = MEMORY(clock)
+        cpu_clock = 0.1
+        memory_clock = 1
+        self.mainMem = MEMORY(memory_clock)
         self.dataBus = BUS(self.mainMem)
         cache_1 = CACHE()
         cache_2 = CACHE()
@@ -105,10 +106,10 @@ class Application(tk.Frame):
         control_2 = CONTROLLER(cache_2, self.dataBus)
         control_3 = CONTROLLER(cache_3, self.dataBus)
         control_4 = CONTROLLER(cache_4, self.dataBus)
-        self.p1 = CPU(1, control_1, clock, self)
-        self.p2 = CPU(2, control_2, clock, self)
-        self.p3 = CPU(3, control_3, clock, self)
-        self.p4 = CPU(4, control_4, clock, self)
+        self.p1 = CPU(1, control_1, cpu_clock, self)
+        self.p2 = CPU(2, control_2, cpu_clock, self)
+        self.p3 = CPU(3, control_3, cpu_clock, self)
+        self.p4 = CPU(4, control_4, cpu_clock, self)
         self.drawMem()
         self.drawInitCache()
 

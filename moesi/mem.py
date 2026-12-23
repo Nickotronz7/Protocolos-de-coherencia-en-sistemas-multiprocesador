@@ -11,8 +11,7 @@ class MEMORY:
         self.clock = initClock
 
     def wall(self):
-        # time.sleep(5*self.clock)
-        print("Memoria super Rapida")
+        time.sleep(self.clock)
 
     def writeData(self, ledir, data):
         block = int('0b'+ledir[:2], 2)
@@ -23,7 +22,6 @@ class MEMORY:
     def readData(self, ledir):
         block = int('0b'+ledir[:2], 2)
         cell = int('0b'+ledir[2:], 2)
-        self.wall()
         return self.data[block][cell]
 
     def getData(self):

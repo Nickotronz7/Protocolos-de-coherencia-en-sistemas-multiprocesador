@@ -17,13 +17,9 @@ from moesi.controller import CONTROLLER  # noqa: E402
 from moesi.mem import MEMORY       # noqa: E402
 
 
-# Mock: MEMORY.wall() imprime en cada acceso; en los tests no lo queremos.
-MEMORY.wall = lambda self: None
-
-
 def crear_sistema(n_cpus=4):
     """Monta N cachés + bus + memoria, igual que init_Compu() de la GUI."""
-    mem = MEMORY(1)
+    mem = MEMORY(0)
     bus = BUS(mem)
     ctrls = [CONTROLLER(CACHE(), bus) for _ in range(n_cpus)]
     return mem, bus, ctrls
@@ -64,7 +60,7 @@ class TestLectura(unittest.TestCase):
         mem, bus, (c1, c2, c3, c4) = crear_sistema()
         c1.write('1010', 'ABCD')
         c2.read('1010')              # c1 queda en O
-        c3.read('1010')              # c3 debe recibir el dato de O...
+        self.assertEqual(c3.read('1010'), ['ABCD'])  # write-back desde O
         self.assertEqual(mem.readData('1010'), 'ABCD')  # ...y memoria se actualiza
         self.assertEqual(estado(c1, '1010'), 'O')
 

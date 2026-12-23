@@ -49,11 +49,11 @@ class CONTROLLER:
         dir_previa = self.cache.get_ledir(ledir)
         data_previa = self.cache.getDataWB(ledir)
 
-        dato, nuevo_ec = self.bus.readMiss_Alert(ledir)
+        dato, nuevo_ec, hubo_wb = self.bus.readMiss_Alert(ledir)
 
-        hubo_wb = ec_previa in ('M', 'O')
-        if hubo_wb:
+        if ec_previa in ('M', 'O'):
             self.bus.WB(dir_previa, data_previa)
+            hubo_wb = True
         self.cache.justSetData(ledir, dato)
         self.cache.set_EC(ledir, nuevo_ec)
         return [dato] if hubo_wb else dato
