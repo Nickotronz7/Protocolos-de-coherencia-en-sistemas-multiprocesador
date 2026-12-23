@@ -4,7 +4,7 @@ Detectados leyendo el código. Ordenados por impacto.
 
 ## Abiertos
 
-- **Tests parciales.** `tests/test_moesi.py` cubre el protocolo y `gui_tests/test_reset.py` comprueba Reset y write-backs en la interfaz; faltan pruebas de generación de instrucciones (`moesi/cpu.py`) y del resto de la GUI. Probar a mano: modo continuo, paso a paso, N ciclos e instrucción manual.
+- **Sin tests automáticos.** Las pruebas existentes se retiraron para que puedan implementarse de nuevo. Probar a mano el protocolo, los contadores y la GUI, incluidos los modos continuo, paso a paso, N ciclos e instrucción manual.
 
 ## Resueltos
 
@@ -29,6 +29,6 @@ Detectados leyendo el código. Ordenados por impacto.
 12. ~~`.vscode/settings.json` con ruta de Windows~~ → eliminada la ruta.
 13. ~~Lógica duplicada en `compute`/`continuosCompute`/`manualCompute`~~ → todas usan `CPU._execute`.
 14. ~~`CACHE_BLOCK(i+j)` con ids duplicados~~ → `CACHE_BLOCK(i*2+j)`, ids 0–3.
-15. ~~Sin tests~~ → ver *Abiertos*: hay tests del protocolo y de Reset, pero la cobertura sigue siendo parcial.
+15. ~~Sin tests~~ → se añadieron pruebas anteriormente, pero se retiraron después; ver *Abiertos*.
 16. ~~Reset conservaba el historial de instrucciones~~ → limpia los cuatro paneles y descarta instrucciones pendientes de las CPUs anteriores.
 17. ~~El write-back al leer una copia en O no actualizaba la memoria en la GUI~~ → el controlador informa del write-back para que la CPU solicite el redibujo.

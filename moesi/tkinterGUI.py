@@ -35,6 +35,11 @@ class Application(tk.Frame):
         self.checkBox_value.set(False)
         self.checkMain_value = tk.BooleanVar(self)
         self.checkMain_value.set(False)
+        self.instruction_counts = {
+            name: tk.IntVar(master=self, value=0)
+            for name in ('TOTAL', 'CALC', 'READ', 'WRITE')
+        }
+        self.write_back_count = tk.IntVar(master=self, value=0)
 
         self.runnig = False
         self._mode = 0               # copia plana del modo (la lee el hilo de fondo)
@@ -97,7 +102,7 @@ class Application(tk.Frame):
         cpu_clock = 0.1
         memory_clock = 1
         self.mainMem = MEMORY(memory_clock)
-        self.dataBus = BUS(self.mainMem)
+        self.dataBus = BUS(self.mainMem, self.countWriteBack)
         cache_1 = CACHE()
         cache_2 = CACHE()
         cache_3 = CACHE()
@@ -144,6 +149,18 @@ class Application(tk.Frame):
 
         self.instTitle = tk.Label(self.instrucctionFrame, text='Instrucciones')
         self.instTitle.grid(row=0)
+
+        self.counterFrame = tk.Frame(self.instrucctionFrame)
+        self.counterFrame.grid(row=1, column=0)
+        self.counterLabels = {}
+        for column, (name, value) in enumerate(self.instruction_counts.items()):
+            tk.Label(self.counterFrame, text=f'{name}:').grid(row=0, column=2 * column)
+            self.counterLabels[name] = tk.Label(self.counterFrame, textvariable=value)
+            self.counterLabels[name].grid(row=0, column=2 * column + 1, padx=(0, 8))
+        column = 2 * len(self.instruction_counts)
+        tk.Label(self.counterFrame, text='WB:').grid(row=0, column=column)
+        self.counterLabels['WB'] = tk.Label(self.counterFrame, textvariable=self.write_back_count)
+        self.counterLabels['WB'].grid(row=0, column=column + 1)
 
         self.memLabel = tk.Label(self.memFrame, text='Memory')
         self.memLabel.grid(row=0)
@@ -534,6 +551,17 @@ class Application(tk.Frame):
     def _set_flags(self, valor):
         for cpu in self._cpus():
             cpu.set_continuos_Flag(valor)
+
+    @ui_safe
+    def countInstruction(self, op):
+        count = self.instruction_counts[op]
+        total = self.instruction_counts['TOTAL']
+        count.set(count.get() + 1)
+        total.set(total.get() + 1)
+
+    @ui_safe
+    def countWriteBack(self):
+        self.write_back_count.set(self.write_back_count.get() + 1)
 
     def run_on_ui(self, fn, *args, **kwargs):
         """Ejecuta fn en el hilo principal de Tk (directo si ya estamos en él)."""

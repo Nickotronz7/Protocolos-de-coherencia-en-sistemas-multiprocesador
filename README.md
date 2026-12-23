@@ -35,18 +35,6 @@ Con el entorno virtual activo, inicia la interfaz:
 python main.py
 ```
 
-Para ejecutar los tests del protocolo (no necesitan Tkinter ni NumPy):
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-Para probar Reset y los write-backs en la interfaz (requiere NumPy, Tkinter y una sesión gráfica):
-
-```bash
-python -m unittest discover -s gui_tests -v
-```
-
 Al terminar, puedes salir del entorno virtual con `deactivate`. La carpeta
 `.venv/` es local y está excluida de Git; vuelve a crearla siguiendo estos
 pasos en cada equipo.
@@ -55,8 +43,6 @@ pasos en cada equipo.
 
 - `main.py`: punto de entrada de la aplicación.
 - `moesi/`: componentes del simulador y su interfaz gráfica.
-- `tests/`: pruebas del protocolo.
-- `gui_tests/`: pruebas de la interfaz gráfica.
 - `docs/`: documentación técnica del proyecto.
 
 ## Qué hace
@@ -66,6 +52,8 @@ pasos en cada equipo.
   - Tipo de instrucción: normal(50, 10)/100 → `READ` < 0.40, `CALC` 0.40–0.60, `WRITE` ≥ 0.60.
   - Dirección: Poisson(λ=9) en binario de 4 bits. Dato: hexadecimal de 16 bits.
 - La GUI muestra la instrucción actual de cada CPU, el estado/dirección/dato de cada línea de caché (M, O, E, S, I) y el contenido de la memoria.
+- Un contador global y contadores por tipo registran las instrucciones completadas; se conservan al pulsar Reset durante la sesión.
+- El contador `WB` registra las escrituras completadas en memoria principal y también se conserva al pulsar Reset.
 - Modos de ejecución: continuo, paso a paso (botón *Next*), N ciclos, e instrucciones manuales para un procesador concreto.
 - `CALC` tarda 0,1 segundos; cada escritura en memoria principal (*write-back*) tarda 1 segundo. Una escritura que solo actualiza la caché no espera a la memoria.
 

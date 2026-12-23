@@ -3,8 +3,9 @@ import threading
 
 class BUS:
 
-    def __init__(self, initMem):
+    def __init__(self, initMem, on_write_back=None):
         self.mem = initMem
+        self.on_write_back = on_write_back
         self.cachesController = set()
         # Serializa las transacciones: una sola operación de caché/bus a la vez
         self.lock = threading.RLock()
@@ -21,6 +22,8 @@ class BUS:
 
     def WB(self, ledir, data):
         self.mem.writeData(ledir, data)
+        if self.on_write_back is not None:
+            self.on_write_back()
 
     def readMiss_Alert(self, ledir):
         # Cada estado guarda una lista: (dato, controlador) de todos los que la tienen.

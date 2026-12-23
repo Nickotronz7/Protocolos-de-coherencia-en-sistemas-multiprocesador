@@ -5,8 +5,7 @@ Simulador MOESI de 4 CPUs en Python + Tkinter. Lee [ARCHITECTURE.md](docs/ARCHIT
 ## Comandos
 - Preparar entorno: `python3 -m venv .venv && source .venv/bin/activate && python -m pip install -r requirements.txt`
 - Ejecutar: `python main.py` (necesita Tkinter disponible en la instalación de Python)
-- Tests del protocolo (stdlib, sin numpy ni Tk): `python -m unittest discover -s tests -v`
-- No hay linter configurado. La GUI no tiene tests automáticos.
+- No hay linter ni tests automáticos configurados.
 
 ## Reglas
 - **No añadir a Claude como coautor en los commits** (sin línea `Co-Authored-By`).

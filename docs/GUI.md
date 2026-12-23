@@ -13,6 +13,12 @@
 Instrucción manual: elegir procesador, tipo (CALC/READ/WRITE), dirección y dato, botón *Do it*.
 
 Reset reinicia el sistema y borra el historial de instrucciones de las cuatro CPUs.
+Los contadores globales muestran el total y los subtotales `CALC`, `READ` y
+`WRITE` de las cuatro CPUs, incluyendo instrucciones manuales y automáticas.
+Cada instrucción se cuenta al completarse; Reset no borra los contadores.
+El contador `WB` registra cada write-back completado en memoria, incluso cuando
+una misma instrucción produce más de uno. Tampoco se borra con Reset. Todos los
+contadores se reinician al cerrar y volver a abrir la aplicación.
 
 Cada instrucción `CALC` tarda 0,1 segundos. Una escritura en memoria principal
 (*write-back*) tarda 1 segundo; las escrituras que solo modifican la caché y las

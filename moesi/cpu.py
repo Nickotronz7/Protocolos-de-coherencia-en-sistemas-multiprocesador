@@ -46,6 +46,7 @@ class CPU:
         op = tinst[0]
         if op == 'CALC':
             time.sleep(self.clock)
+            self.gui.countInstruction(op)
             return
         ledir = tinst[1]
         # El bus serializa las transacciones: las CPUs no tocan cachés a la vez
@@ -54,6 +55,7 @@ class CPU:
                 r = self.controller.write(ledir, tinst[2])
             else:
                 r = self.controller.read(ledir)
+        self.gui.countInstruction(op)
         if isinstance(r, list):  # hubo write-back
             self.gui.drawMem()
         self.gui.drawUpdateCacheAll()
